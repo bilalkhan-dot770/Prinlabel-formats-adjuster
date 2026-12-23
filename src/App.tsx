@@ -37,6 +37,8 @@ const DEFAULT_SETTINGS: PrintSettings = {
   coloringTheme: 'basant',
   coloringFillMode: 'merge',
   rotateRandomColoring: false,
+  customArtDataUrl: null,
+  customArtName: null,
 };
 
 export default function App() {
@@ -455,6 +457,24 @@ export default function App() {
                 selected={settings.coloringTheme}
                 lang={lang}
                 copy={copy}
+                customArtDataUrl={settings.customArtDataUrl}
+                customArtName={settings.customArtName}
+                onUploadCustom={(dataUrl, name) => {
+                  handleUpdateSettings({
+                    customArtDataUrl: dataUrl,
+                    customArtName: name,
+                    coloringTheme: 'custom-upload',
+                  });
+                  if (labels.length > 0) setActiveTab('sheets');
+                }}
+                onRemoveCustom={() =>
+                  handleUpdateSettings({
+                    customArtDataUrl: null,
+                    customArtName: null,
+                    coloringTheme:
+                      settings.coloringTheme === 'custom-upload' ? 'basant' : settings.coloringTheme,
+                  })
+                }
                 onSelect={(id) => {
                   handleUpdateSettings({ coloringTheme: id });
                   if (labels.length > 0) setActiveTab('sheets');

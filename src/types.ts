@@ -14,6 +14,23 @@ export type ColoringThemeId =
   | 'rocket'
   | 'fruits'
   | 'mandala'
+  | 'car'
+  | 'airplane'
+  | 'fish'
+  | 'butterfly'
+  | 'elephant'
+  | 'lion'
+  | 'house'
+  | 'train'
+  | 'cat'
+  | 'dog'
+  | 'dinosaur'
+  | 'boat'
+  | 'mango-single'
+  | 'tree-sun'
+  | 'thanks-daraz'
+  | 'thanks-store'
+  | 'custom-upload'
   | 'none';
 
 export type ColoringShape = 'slot' | 'half' | 'lshape';
@@ -73,6 +90,9 @@ export interface PrintSettings {
   coloringTheme: ColoringThemeId;
   coloringFillMode: ColoringFillMode;
   rotateRandomColoring: boolean;
+  /** User-uploaded painting/image (data URL, browser-only, never sent to a server) */
+  customArtDataUrl: string | null;
+  customArtName: string | null;
 }
 
 export interface ColoringThemeMeta {
