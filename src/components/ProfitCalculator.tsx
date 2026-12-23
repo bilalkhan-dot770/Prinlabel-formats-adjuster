@@ -29,6 +29,7 @@ export function ProfitCalculator({ lang }: ProfitCalculatorProps) {
   const [inputs, setInputs] = useState<CalcInputs>(DEFAULT_CALC_INPUTS);
   const [customCats, setCustomCats] = useState<CategoryPreset[]>([]);
   const [catOpen, setCatOpen] = useState(false);
+  const [showShipDetails, setShowShipDetails] = useState(false);
   const [catSearch, setCatSearch] = useState('');
   const [showAddCat, setShowAddCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -154,6 +155,8 @@ export function ProfitCalculator({ lang }: ProfitCalculatorProps) {
       handlingFeeExVat: DEFAULT_CALC_INPUTS.handlingFeeExVat,
       incomeTaxWhtPct: DEFAULT_CALC_INPUTS.incomeTaxWhtPct,
       salesTaxWhtPct: selectedCategory.salesTaxWhtPct,
+      roundWhtToRupee: DEFAULT_CALC_INPUTS.roundWhtToRupee,
+      applyVatOnShipping: DEFAULT_CALC_INPUTS.applyVatOnShipping,
       voucherMaxPct: DEFAULT_CALC_INPUTS.voucherMaxPct,
       fsmPctExVat: DEFAULT_CALC_INPUTS.fsmPctExVat,
       fsmMinExVat: DEFAULT_CALC_INPUTS.fsmMinExVat,
@@ -507,13 +510,26 @@ export function ProfitCalculator({ lang }: ProfitCalculatorProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="space-y-2.5 pt-1">
                 <div>
-                  <label className="block text-[11px] text-neutral-600 mb-1">
-                    {isUr
-                      ? 'Customer Delivery Fee (Rs)'
-                      : 'Customer Delivery Est. (Rs)'}
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-[11px] font-medium text-neutral-700">
+                      {isUr ? 'Customer Delivery Fee (Rs)' : 'Customer Delivery Fee (Rs)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowShipDetails((v) => !v)}
+                      className="text-[11px] font-semibold text-orange-700 hover:underline cursor-pointer whitespace-nowrap"
+                    >
+                      {showShipDetails
+                        ? isUr
+                          ? 'Simple mode'
+                          : 'Simple mode'
+                        : isUr
+                          ? '+ Free ship / custom'
+                          : '+ Discount / custom'}
+                    </button>
+                  </div>
                   <input
                     type="number"
                     min="0"
@@ -523,36 +539,77 @@ export function ProfitCalculator({ lang }: ProfitCalculatorProps) {
                       setInputs((prev) => ({
                         ...prev,
                         estimatedCustomerDelivery: val,
-                        darazActualShipping:
-                          prev.darazActualShipping === prev.estimatedCustomerDelivery
-                            ? val
-                            : prev.darazActualShipping,
+                        darazShippingExVat: showShipDetails
+                          ? prev.darazShippingExVat
+                          : val + prev.shippingDiscountExVat,
                       }));
                     }}
-                    className="w-full px-2.5 py-1.5 text-sm font-mono tabular-nums bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600"
+                    className="w-full px-3 py-1.5 text-sm font-mono tabular-nums bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] text-neutral-600 mb-1">
-                    {isUr ? 'Actual Daraz Shipping (Rs)' : 'Actual Daraz Shipping (Rs)'}
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={inputs.darazActualShipping}
-                    onChange={(e) => update('darazActualShipping', Number(e.target.value) || 0)}
-                    className="w-full px-2.5 py-1.5 text-sm font-mono tabular-nums bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-600"
-                  />
-                </div>
+
+                {showShipDetails && (
+                  <div className="grid grid-cols-2 gap-2.5 p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg">
+                    <div>
+                      <label className="block text-[10px] text-neutral-600 mb-1">
+                        {isUr ? 'Ship Discount (ex VAT)' : 'Ship Discount (ex VAT)'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={inputs.shippingDiscountExVat}
+                        onChange={(e) => {
+                          const val = Number(e.target.value) || 0;
+                          setInputs((prev) => ({
+                            ...prev,
+                            shippingDiscountExVat: val,
+                            darazShippingExVat: prev.estimatedCustomerDelivery + val,
+                          }));
+                        }}
+                        className="w-full px-2 py-1.5 text-sm font-mono tabular-nums bg-white border border-neutral-200 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-600 mb-1">
+                        {isUr ? 'Daraz Base Ship (ex VAT)' : 'Daraz Base Ship (ex VAT)'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={inputs.darazShippingExVat}
+                        onChange={(e) => update('darazShippingExVat', Number(e.target.value) || 0)}
+                        className="w-full px-2 py-1.5 text-sm font-mono tabular-nums bg-white border border-neutral-200 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-600"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-              <p className="text-[11px] text-neutral-500 leading-snug">
-                {result.netShippingDeduction > 0
-                  ? isUr
-                    ? `Shipping fark: Rs ${result.netShippingDeduction} seller se deduct hoga.`
-                    : `Extra Rs ${result.netShippingDeduction} shipping difference deducted from payout.`
-                  : isUr
-                    ? 'Agar customer delivery kam aur actual shipping zyada ho to fark auto cut hoga.'
-                    : 'Enter what Daraz charges the customer; if actual shipping is higher, the difference is deducted.'}
+
+              <label className="flex items-center justify-between gap-2 text-xs text-neutral-700 cursor-pointer select-none">
+                <span>
+                  {isUr
+                    ? `Shipping par ${inputs.vatPct}% VAT lagayein (Daraz actual rule)`
+                    : `Charge ${inputs.vatPct}% VAT on shipping fee (Daraz rule)`}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={inputs.applyVatOnShipping}
+                  onChange={(e) => update('applyVatOnShipping', e.target.checked)}
+                  className="w-4 h-4 accent-orange-600 rounded cursor-pointer shrink-0"
+                />
+              </label>
+
+              <p className="text-[11px] font-mono text-neutral-600 tabular-nums leading-snug bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1.5">
+                Buyer +{formatRs(result.estimatedCustomerDelivery, true)}
+                {result.shippingDiscountInclVat > 0
+                  ? ` + Disc ${formatRs(result.shippingDiscountInclVat, true)}`
+                  : ''}{' '}
+                − Daraz {formatRs(result.darazShippingInclVat, true)} ={' '}
+                <span className={result.netShippingDeduction > 0 ? 'text-red-600 font-semibold' : 'text-emerald-700 font-semibold'}>
+                  {result.netShippingDeduction > 0
+                    ? `-${formatRs(result.netShippingDeduction, true)}`
+                    : formatRs(Math.abs(result.netShippingDeduction), true)}
+                </span>
               </p>
             </div>
           </section>
@@ -625,9 +682,27 @@ export function ProfitCalculator({ lang }: ProfitCalculatorProps) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-neutral-600 mb-1">
-                  Income Tax WHT %
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] text-neutral-600">
+                    Income Tax WHT %
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => update('incomeTaxWhtPct', 2)}
+                      className={`text-[10px] px-1 rounded cursor-pointer ${inputs.incomeTaxWhtPct === 2 ? 'bg-orange-100 text-orange-800 font-semibold' : 'text-neutral-500 hover:text-neutral-900'}`}
+                    >
+                      COD 2%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => update('incomeTaxWhtPct', 1)}
+                      className={`text-[10px] px-1 rounded cursor-pointer ${inputs.incomeTaxWhtPct === 1 ? 'bg-orange-100 text-orange-800 font-semibold' : 'text-neutral-500 hover:text-neutral-900'}`}
+                    >
+                      Prepaid 1%
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="number"
                   step="0.5"
@@ -713,6 +788,20 @@ export function ProfitCalculator({ lang }: ProfitCalculatorProps) {
                 </div>
               </div>
             </div>
+
+            <label className="flex items-center justify-between gap-2 text-xs text-neutral-600 cursor-pointer select-none pt-1 border-t border-neutral-100">
+              <span>
+                {isUr
+                  ? 'WHT taxes ko agle rupay par round up karein'
+                  : 'Round Income/Sales Tax WHT up to whole Rs'}
+              </span>
+              <input
+                type="checkbox"
+                checked={inputs.roundWhtToRupee}
+                onChange={(e) => update('roundWhtToRupee', e.target.checked)}
+                className="w-4 h-4 accent-orange-600 rounded cursor-pointer shrink-0"
+              />
+            </label>
           </section>
         </div>
 

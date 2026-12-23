@@ -35,7 +35,7 @@ export const DARAZ_CATEGORIES: CategoryPreset[] = [
   { id: 'makeup', group: 'Health & Beauty', name: 'Makeup & Cosmetics', commissionExVatPct: 14.44, salesTaxWhtPct: 2 },
   { id: 'skincare', group: 'Health & Beauty', name: 'Skin Care & Hair Care', commissionExVatPct: 14.54, salesTaxWhtPct: 2 },
   { id: 'fragrances', group: 'Health & Beauty', name: 'Fragrances & Perfumes', commissionExVatPct: 15.04, salesTaxWhtPct: 2 },
-  { id: 'beauty_tools', group: 'Health & Beauty', name: 'Beauty Tools & Accessories', commissionExVatPct: 16.0, salesTaxWhtPct: 2 },
+  { id: 'beauty_tools', group: 'Health & Beauty', name: 'Beauty Tools & Accessories', commissionExVatPct: 16.04, salesTaxWhtPct: 2 },
 
   // Home, Living & Furniture
   { id: 'furniture', group: 'Home & Living', name: 'Furniture', commissionExVatPct: 11.1, salesTaxWhtPct: 2 },
@@ -68,9 +68,14 @@ export interface CalcInputs {
   packingPrice: number;
   otherCost: number;
 
-  /** Delivery / Shipping estimates */
+  /** Delivery / Shipping estimates (mirrors Daraz Seller Center payout math) */
   estimatedCustomerDelivery: number;
-  darazActualShipping: number;
+  /** Shipping discount credited by Daraz (before VAT) when buyer gets partial free shipping */
+  shippingDiscountExVat: number;
+  /** Actual base shipping fee charged by Daraz (before VAT). Defaults equal to customerDelivery + discount */
+  darazShippingExVat: number;
+  /** Daraz charges provincial VAT (16%) on the total shipping fee */
+  applyVatOnShipping: boolean;
 
   /** Program checkboxes */
   enableVoucherMax: boolean;
@@ -84,6 +89,8 @@ export interface CalcInputs {
   handlingFeeExVat: number;
   incomeTaxWhtPct: number;
   salesTaxWhtPct: number;
+  /** Daraz rounds WHT taxes UP to the nearest whole rupee */
+  roundWhtToRupee: boolean;
   voucherMaxPct: number;
   fsmPctExVat: number;
   fsmMinExVat: number;
@@ -105,10 +112,14 @@ export interface CalcResult {
   sellingPrice: number;
   totalProductCost: number;
   estimatedCustomerDelivery: number;
-  darazActualShipping: number;
+  shippingDiscountInclVat: number;
+  darazShippingInclVat: number;
+  /** Positive means seller pays net shipping; matches (darazShippingInclVat - buyerPaid - shippingDiscountInclVat) */
   netShippingDeduction: number;
+  /** Total non-shipping fees + net shipping deduction */
   totalDarazFees: number;
   totalDarazFeesPct: number;
+  /** Exact payout deposited into seller bank (matches Daraz Seller Center "Grand Total") */
   darazPayout: number;
   payoutPct: number;
   netProfit: number;
@@ -119,15 +130,6 @@ export interface CalcResult {
   feeLines: FeeLineItem[];
 }
 
-export interface SavedPreset {
-  id: string;
-  name: string;
-  savedAt: string;
-  inputs: CalcInputs;
-  netProfit: number;
-  darazPayout: number;
-}
-
 export const DEFAULT_CALC_INPUTS: CalcInputs = {
   categoryId: 'mobile_accessories',
   sellingPrice: 1000,
@@ -136,7 +138,9 @@ export const DEFAULT_CALC_INPUTS: CalcInputs = {
   otherCost: 0,
 
   estimatedCustomerDelivery: 149,
-  darazActualShipping: 149,
+  shippingDiscountExVat: 0,
+  darazShippingExVat: 149,
+  applyVatOnShipping: true,
 
   enableVoucherMax: true,
   enableFreeShippingMax: true,
@@ -148,52 +152,84 @@ export const DEFAULT_CALC_INPUTS: CalcInputs = {
   handlingFeeExVat: 10,
   incomeTaxWhtPct: 2,
   salesTaxWhtPct: 2,
+  roundWhtToRupee: true,
   voucherMaxPct: 3,
   fsmPctExVat: 6,
   fsmMinExVat: 20,
   campaignFeeType: 'fixed',
-  campaignFeeValue: 8,
+  campaignFeeValue: 9,
 
   targetProfitRs: 150,
 };
+
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
 
 function evaluateAtPrice(price: number, inputs: CalcInputs): CalcResult {
   const p = Math.max(0, price);
   const vatPct = Math.max(0, Number(inputs.vatPct) || 0);
   const vatMult = 1 + vatPct / 100;
 
+  // All percentages round to paisa like Daraz Seller Center
   const commRate = Math.max(0, Number(inputs.commissionExVatPct) || 0);
-  const commissionExVat = p * (commRate / 100);
-  const commissionInclVat = commissionExVat * vatMult;
+  const commissionInclVat = round2(p * (commRate / 100) * vatMult);
 
   const payRate = Math.max(0, Number(inputs.paymentFeeExVatPct) || 0);
-  const paymentExVat = p * (payRate / 100);
-  const paymentInclVat = paymentExVat * vatMult;
+  const paymentInclVat = round2(p * (payRate / 100) * vatMult);
 
   const handlingExVat = Math.max(0, Number(inputs.handlingFeeExVat) || 0);
-  const handlingInclVat = handlingExVat * vatMult;
+  const handlingInclVat = round2(handlingExVat * vatMult);
 
+  // Daraz rounds Income Tax WHT & Sales Tax WHT UP to whole PKR (e.g. 5.80 -> 6.00, 6.72 -> 7.00, 2.90 -> 3.00)
   const incomeTaxRate = Math.max(0, Number(inputs.incomeTaxWhtPct) || 0);
-  const incomeTaxWht = p * (incomeTaxRate / 100);
+  const rawIncomeTax = p * (incomeTaxRate / 100);
+  const incomeTaxWht =
+    rawIncomeTax === 0
+      ? 0
+      : inputs.roundWhtToRupee
+        ? Math.ceil(round2(rawIncomeTax))
+        : round2(rawIncomeTax);
 
   const salesTaxRate = Math.max(0, Number(inputs.salesTaxWhtPct) || 0);
-  const salesTaxWht = p * (salesTaxRate / 100);
+  const rawSalesTax = p * (salesTaxRate / 100);
+  const salesTaxWht =
+    rawSalesTax === 0
+      ? 0
+      : inputs.roundWhtToRupee
+        ? Math.ceil(round2(rawSalesTax))
+        : round2(rawSalesTax);
 
+  // Co-funded Voucher Max has NO extra VAT on top
   const voucherRate = Math.max(0, Number(inputs.voucherMaxPct) || 0);
-  const voucherAmount = inputs.enableVoucherMax ? p * (voucherRate / 100) : 0;
+  const voucherAmount = inputs.enableVoucherMax ? round2(p * (voucherRate / 100)) : 0;
 
+  // Free Shipping Max: max(min Rs 20, 6% of price) * (1 + VAT)
   const fsmRate = Math.max(0, Number(inputs.fsmPctExVat) || 0);
   const fsmMin = Math.max(0, Number(inputs.fsmMinExVat) || 0);
-  const fsmInclVat = inputs.enableFreeShippingMax ? Math.max(fsmMin, p * (fsmRate / 100)) * vatMult : 0;
-
-  const campVal = Math.max(0, Number(inputs.campaignFeeValue) || 0);
-  const campaignInclVat = inputs.enableCampaign
-    ? (inputs.campaignFeeType === 'percent' ? p * (campVal / 100) : campVal) * vatMult
+  const fsmInclVat = inputs.enableFreeShippingMax
+    ? round2(Math.max(fsmMin, p * (fsmRate / 100)) * vatMult)
     : 0;
 
-  const custDelivery = Math.max(0, Number(inputs.estimatedCustomerDelivery) || 0);
-  const actualShip = Math.max(0, Number(inputs.darazActualShipping) || 0);
-  const netShippingDeduction = Math.max(0, actualShip - custDelivery);
+  // Coins / Campaign Participation Fee (Rs 9 + 16% VAT = Rs 10.44 default)
+  const campVal = Math.max(0, Number(inputs.campaignFeeValue) || 0);
+  const campaignInclVat = inputs.enableCampaign
+    ? round2((inputs.campaignFeeType === 'percent' ? p * (campVal / 100) : campVal) * vatMult)
+    : 0;
+
+  // Exact Daraz shipping math:
+  // Seller receives: +Buyer Paid Shipping + (Shipping Discount * 1.16)
+  // Seller is charged: -(Daraz Base Shipping * 1.16)
+  // Net effect when Actual Base Shipping == Buyer Paid + Discount: seller loses (Buyer Paid * 16%) VAT!
+  const custDelivery = round2(Math.max(0, Number(inputs.estimatedCustomerDelivery) || 0));
+  const shipDiscEx = Math.max(0, Number(inputs.shippingDiscountExVat) || 0);
+  const shipMult = inputs.applyVatOnShipping ? vatMult : 1;
+  const shippingDiscountInclVat = round2(shipDiscEx * shipMult);
+  const darazShipEx = Math.max(0, Number(inputs.darazShippingExVat) || 0);
+  const darazShippingInclVat = round2(darazShipEx * shipMult);
+  const netShippingDeduction = round2(
+    darazShippingInclVat - custDelivery - shippingDiscountInclVat
+  );
 
   const feeLines: FeeLineItem[] = [
     {
@@ -228,8 +264,8 @@ function evaluateAtPrice(price: number, inputs: CalcInputs): CalcResult {
   if (inputs.enableVoucherMax) {
     feeLines.push({
       key: 'voucher',
-      labelEn: `Voucher Max (${voucherRate}%)`,
-      labelUr: `Voucher Max (${voucherRate}%)`,
+      labelEn: `Co-funded Voucher Max (${voucherRate}%)`,
+      labelUr: `Co-funded Voucher Max (${voucherRate}%)`,
       amount: voucherAmount,
     });
   }
@@ -239,12 +275,12 @@ function evaluateAtPrice(price: number, inputs: CalcInputs): CalcResult {
       key: 'campaign',
       labelEn:
         inputs.campaignFeeType === 'percent'
-          ? `Campaign / Coins (${campVal}% + ${vatPct}% VAT)`
-          : `Campaign / Coins (Rs ${campVal} + ${vatPct}% VAT)`,
+          ? `Coins / Campaign Fee (${campVal}% + ${vatPct}% VAT)`
+          : `Coins / Campaign Fee (Rs ${campVal} + ${vatPct}% VAT)`,
       labelUr:
         inputs.campaignFeeType === 'percent'
-          ? `Campaign / Coins (${campVal}% + ${vatPct}% VAT)`
-          : `Campaign / Coins (Rs ${campVal} + ${vatPct}% VAT)`,
+          ? `Coins / Campaign Fee (${campVal}% + ${vatPct}% VAT)`
+          : `Coins / Campaign Fee (Rs ${campVal} + ${vatPct}% VAT)`,
       amount: campaignInclVat,
     });
   }
@@ -252,8 +288,8 @@ function evaluateAtPrice(price: number, inputs: CalcInputs): CalcResult {
   if (incomeTaxWht > 0) {
     feeLines.push({
       key: 'income_tax',
-      labelEn: `Income Tax Withholding (${incomeTaxRate}%)`,
-      labelUr: `Income Tax Withholding (${incomeTaxRate}%)`,
+      labelEn: `Income Tax Withholding (${incomeTaxRate}%${inputs.roundWhtToRupee ? ', rounded up' : ''})`,
+      labelUr: `Income Tax Withholding (${incomeTaxRate}%${inputs.roundWhtToRupee ? ', rounded up' : ''})`,
       amount: incomeTaxWht,
     });
   }
@@ -261,36 +297,41 @@ function evaluateAtPrice(price: number, inputs: CalcInputs): CalcResult {
   if (salesTaxWht > 0) {
     feeLines.push({
       key: 'sales_tax',
-      labelEn: `Sales Tax Withholding (${salesTaxRate}%)`,
-      labelUr: `Sales Tax Withholding (${salesTaxRate}%)`,
+      labelEn: `Sales Tax Withholding (${salesTaxRate}%${inputs.roundWhtToRupee ? ', rounded up' : ''})`,
+      labelUr: `Sales Tax Withholding (${salesTaxRate}%${inputs.roundWhtToRupee ? ', rounded up' : ''})`,
       amount: salesTaxWht,
     });
   }
 
-  if (netShippingDeduction > 0) {
+  if (netShippingDeduction !== 0) {
     feeLines.push({
-      key: 'shipping_diff',
-      labelEn: `Shipping Difference (Actual Rs ${actualShip} − Customer Rs ${custDelivery})`,
-      labelUr: `Shipping Fark (Actual Rs ${actualShip} − Customer Rs ${custDelivery})`,
+      key: 'shipping_net',
+      labelEn: inputs.applyVatOnShipping
+        ? `Shipping Net (VAT ${vatPct}% on shipping + any gap)`
+        : `Shipping Net Difference`,
+      labelUr: inputs.applyVatOnShipping
+        ? `Shipping Net (shipping par ${vatPct}% VAT + fark)`
+        : `Shipping Net Fark`,
       amount: netShippingDeduction,
     });
   }
 
-  const totalDarazFees = feeLines.reduce((sum, f) => sum + f.amount, 0);
-  const darazPayout = p - totalDarazFees;
+  const totalDarazFees = round2(feeLines.reduce((sum, f) => sum + f.amount, 0));
+  const darazPayout = round2(p - totalDarazFees);
 
   const sourcing = Math.max(0, Number(inputs.sourcingPrice) || 0);
   const packing = Math.max(0, Number(inputs.packingPrice) || 0);
   const other = Math.max(0, Number(inputs.otherCost) || 0);
-  const totalProductCost = sourcing + packing + other;
+  const totalProductCost = round2(sourcing + packing + other);
 
-  const netProfit = darazPayout - totalProductCost;
+  const netProfit = round2(darazPayout - totalProductCost);
 
   return {
     sellingPrice: p,
     totalProductCost,
     estimatedCustomerDelivery: custDelivery,
-    darazActualShipping: actualShip,
+    shippingDiscountInclVat,
+    darazShippingInclVat,
     netShippingDeduction,
     totalDarazFees,
     totalDarazFeesPct: p > 0 ? (totalDarazFees / p) * 100 : 0,
@@ -320,7 +361,10 @@ function solveSellingPriceForProfit(targetProfit: number, inputs: CalcInputs): n
 export function calculateDarazProfit(inputs: CalcInputs): CalcResult {
   const base = evaluateAtPrice(inputs.sellingPrice, inputs);
   const breakEvenPrice = solveSellingPriceForProfit(0, inputs);
-  const targetPrice = solveSellingPriceForProfit(Math.max(0, Number(inputs.targetProfitRs) || 0), inputs);
+  const targetPrice = solveSellingPriceForProfit(
+    Math.max(0, Number(inputs.targetProfitRs) || 0),
+    inputs
+  );
   return {
     ...base,
     breakEvenPrice,
@@ -340,7 +384,7 @@ export function calculateQuickComparison(inputs: CalcInputs): {
     { labelEn: 'Voucher + FSM', labelUr: 'Voucher + FSM', v: true, f: true, c: false },
     { labelEn: 'FSM Only', labelUr: 'Sirf FSM', v: false, f: true, c: false },
     { labelEn: 'Voucher Only', labelUr: 'Sirf Voucher', v: true, f: false, c: false },
-    { labelEn: 'All Three (+Campaign)', labelUr: 'Teeno (+Campaign)', v: true, f: true, c: true },
+    { labelEn: 'All Three (+Coins)', labelUr: 'Teeno (+Coins)', v: true, f: true, c: true },
     { labelEn: 'Regular (None)', labelUr: 'Regular (Koi Nahi)', v: false, f: false, c: false },
   ];
   return variants.map((item) => ({
@@ -360,7 +404,6 @@ export function calculateQuickComparison(inputs: CalcInputs): {
 
 /* ── Offline Storage Helpers ── */
 const CUSTOM_CATS_KEY = 'daraz_calc_custom_cats_v2';
-const SAVED_PRESETS_KEY = 'daraz_calc_saved_v2';
 
 export function loadCustomCategories(): CategoryPreset[] {
   try {
@@ -376,25 +419,6 @@ export function loadCustomCategories(): CategoryPreset[] {
 export function saveCustomCategories(items: CategoryPreset[]): void {
   try {
     localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(items.slice(0, 40)));
-  } catch {
-    // Ignore quota errors
-  }
-}
-
-export function loadSavedPresets(): SavedPreset[] {
-  try {
-    const raw = localStorage.getItem(SAVED_PRESETS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function savePresets(items: SavedPreset[]): void {
-  try {
-    localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(items.slice(0, 40)));
   } catch {
     // Ignore quota errors
   }
