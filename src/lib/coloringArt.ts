@@ -1002,7 +1002,6 @@ function thanksCard(kind: 'daraz' | 'store', cx: number, cy: number, w: number, 
           { t: 'Umeed hai product aap ko', size: 20, dy: 52 },
           { t: 'pasand aayega.', size: 20, dy: 30 },
           { t: 'talhabilalstore.com', size: 23, dy: 58, bold: true },
-          { t: 'WhatsApp: 0336 0014919', size: 21, dy: 36, bold: true },
         ];
   let ly = cy - 34 * u;
   const textEls = lines
