@@ -1,0 +1,6 @@
+{
+  "name": "LabelPack — 4-Up Daraz Shipping Label Studio",
+  "description": "Combine multiple single or multi-label Daraz shipping PDFs into crisp 4-per-page A4 sheets with dashed cut lines and printable coloring drawings in leftover spaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
