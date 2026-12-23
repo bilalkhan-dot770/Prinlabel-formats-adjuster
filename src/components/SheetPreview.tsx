@@ -52,8 +52,8 @@ export function SheetPreview({
   const showCrosshairVerticalTop = settings.cutLines && isMergedHalf;
   const showCrosshairHorizontal = settings.cutLines && !isMergedLShape;
 
-  const lShapeSvg = isMergedLShape ? getColoringSvgString(sheet.coloringTheme, 'lshape') : '';
-  const halfSvg = isMergedHalf ? getColoringSvgString(sheet.coloringTheme, 'half') : '';
+  const lShapeSvg = isMergedLShape ? getColoringSvgString(sheet.coloringTheme, 'lshape', settings.customArtDataUrl) : '';
+  const halfSvg = isMergedHalf ? getColoringSvgString(sheet.coloringTheme, 'half', settings.customArtDataUrl) : '';
 
   const quadPositions = [
     { left: '0%', top: '0%' },
@@ -129,7 +129,7 @@ export function SheetPreview({
                       ACTIVE_COLORING_IDS.length
                   ]
                 : sheet.coloringTheme;
-            const slotSvg = getColoringSvgString(themeId, 'slot');
+            const slotSvg = getColoringSvgString(themeId, 'slot', settings.customArtDataUrl);
             return (
               <div
                 key={`art-${slotIdx}`}

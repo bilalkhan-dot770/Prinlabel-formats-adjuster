@@ -272,7 +272,7 @@ export function InspectorRail({
           {COLORING_THEMES.map((theme) => {
             const active = settings.coloringTheme === theme.id;
             const svgMarkup =
-              theme.id !== 'none' ? getColoringSvgString(theme.id as ColoringThemeId, 'slot') : '';
+              theme.id !== 'none' ? getColoringSvgString(theme.id as ColoringThemeId, 'slot', settings.customArtDataUrl) : '';
             return (
               <button
                 key={theme.id}
@@ -301,6 +301,25 @@ export function InspectorRail({
               </button>
             );
           })}
+          {settings.customArtDataUrl && (
+            <button
+              type="button"
+              onClick={() => onUpdateSettings({ coloringTheme: 'custom-upload' })}
+              title={settings.customArtName ?? 'My painting'}
+              className={`flex flex-col items-center p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                settings.coloringTheme === 'custom-upload'
+                  ? 'border-orange-600 bg-orange-50'
+                  : 'border-neutral-200 bg-white hover:border-neutral-400'
+              }`}
+            >
+              <div className="w-full aspect-[3/4] rounded bg-white border border-neutral-100 flex items-center justify-center overflow-hidden">
+                <img src={settings.customArtDataUrl} alt="" className="w-full h-full object-contain" />
+              </div>
+              <span className="text-[10px] font-medium text-neutral-700 mt-1 truncate max-w-full">
+                {lang === 'en' ? 'My Painting' : 'Meri Painting'}
+              </span>
+            </button>
+          )}
         </div>
 
         {settings.coloringTheme !== 'none' && (
