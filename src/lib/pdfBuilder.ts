@@ -149,7 +149,7 @@ export async function generateOutputPdfBytes(
   }
 
   async function getColoringImage(theme: ColoringThemeId, shape: ColoringShape) {
-    const key = `${theme}:${shape}`;
+    const key = `${theme}:${shape}:${theme === 'custom-upload' ? (settings.customArtDataUrl?.length ?? 0) : ''}`;
     const existing = coloringPngCache.get(key);
     if (existing) return existing;
     const dims =
@@ -158,7 +158,7 @@ export async function generateOutputPdfBytes(
         : shape === 'half'
           ? { w: 1600, h: 960 }
           : { w: 840, h: 1160 };
-    const pngBytes = await renderColoringSvgToPngBytes(theme, shape, dims.w, dims.h);
+    const pngBytes = await renderColoringSvgToPngBytes(theme, shape, dims.w, dims.h, settings.customArtDataUrl);
     const embedded = await outDoc.embedPng(pngBytes);
     coloringPngCache.set(key, embedded);
     return embedded;

@@ -8,11 +8,27 @@ export const COLORING_THEMES: ColoringThemeMeta[] = [
   { id: 'rocket', labelEn: 'Space Rocket', labelUr: 'Rocket & Sitaray' },
   { id: 'fruits', labelEn: 'Mango Basket', labelUr: 'Phal Tokri' },
   { id: 'mandala', labelEn: 'Mandala', labelUr: 'Mandala' },
+  { id: 'car', labelEn: 'Car', labelUr: 'Gaari' },
+  { id: 'airplane', labelEn: 'Airplane', labelUr: 'Jahaz' },
+  { id: 'fish', labelEn: 'Fish', labelUr: 'Machli' },
+  { id: 'butterfly', labelEn: 'Butterfly', labelUr: 'Titli' },
+  { id: 'elephant', labelEn: 'Elephant', labelUr: 'Hathi' },
+  { id: 'lion', labelEn: 'Lion', labelUr: 'Sher' },
+  { id: 'house', labelEn: 'House', labelUr: 'Ghar' },
+  { id: 'train', labelEn: 'Train', labelUr: 'Rail Gaari' },
+  { id: 'cat', labelEn: 'Cat', labelUr: 'Billi' },
+  { id: 'dog', labelEn: 'Dog', labelUr: 'Kutta' },
+  { id: 'dinosaur', labelEn: 'Dinosaur', labelUr: 'Dinosaur' },
+  { id: 'boat', labelEn: 'Boat', labelUr: 'Kashti' },
+  { id: 'mango-single', labelEn: 'Big Mango', labelUr: 'Bara Aam' },
+  { id: 'tree-sun', labelEn: 'Tree & Sun', labelUr: 'Darakht & Sooraj' },
+  { id: 'thanks-daraz', labelEn: 'Daraz Thank You Note', labelUr: 'Daraz Thanks Note' },
+  { id: 'thanks-store', labelEn: 'Store Thank You Note', labelUr: 'Store Thanks Note' },
   { id: 'none', labelEn: 'None (Blank)', labelUr: 'Khali (No Art)' },
 ];
 
 export const ACTIVE_COLORING_IDS: ColoringThemeId[] = COLORING_THEMES.map((t) => t.id).filter(
-  (id) => id !== 'none'
+  (id) => id !== 'none' && id !== 'thanks-daraz' && id !== 'thanks-store'
 );
 
 export function getShapeViewBox(shape: ColoringShape): { width: number; height: number } {
@@ -699,7 +715,352 @@ function buildMandala(shape: ColoringShape): string {
   ].join('');
 }
 
-export function getColoringSvgString(theme: ColoringThemeId, shape: ColoringShape): string {
+
+/* ── Kid-friendly outline designs (big empty areas to colour) ── */
+
+const K = 'fill="#fff" stroke="#000" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"';
+
+function drawCar(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <path d="M -150 30 L -142 -18 Q -140 -34 -118 -38 L -70 -42 L -38 -88 Q -30 -100 -12 -100 L 52 -100 Q 70 -100 82 -86 L 112 -44 L 140 -36 Q 154 -30 154 -12 L 154 30 Z" ${K}/>
+    <path d="M -58 -46 L -32 -86 L 2 -86 L 2 -46 Z M 14 -46 L 14 -86 L 50 -86 L 78 -46 Z" ${K}/>
+    <line x1="-150" y1="2" x2="154" y2="2" stroke="#000" stroke-width="2.6"/>
+    <rect x="118" y="-24" width="30" height="18" rx="6" ${K}/>
+    <rect x="-148" y="-24" width="24" height="18" rx="6" ${K}/>
+    <rect x="8" y="-34" width="26" height="9" rx="4" ${K}/>
+    <circle cx="-88" cy="34" r="34" ${K}/><circle cx="-88" cy="34" r="16" ${K}/>
+    <circle cx="94" cy="34" r="34" ${K}/><circle cx="94" cy="34" r="16" ${K}/>
+  </g>`;
+}
+
+function drawAirplane(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) rotate(-12) scale(${s})">
+    <path d="M -160 10 Q -168 -22 -120 -30 L 60 -34 Q 150 -36 168 -8 Q 176 8 150 18 L -110 30 Q -152 30 -160 10 Z" ${K}/>
+    <path d="M -150 -26 L -176 -86 L -138 -88 L -104 -32 Z" ${K}/>
+    <path d="M -18 22 L -62 96 L -18 98 L 34 24 Z" ${K}/>
+    <path d="M -6 -32 L -34 -88 L 2 -90 L 40 -34 Z" ${K}/>
+    ${[-92, -52, -12, 28, 68].map((x) => `<circle cx="${x}" cy="-8" r="11" ${K}/>`).join('')}
+    <path d="M 108 -30 Q 140 -28 152 -10 L 112 -8 Z" ${K}/>
+  </g>`;
+}
+
+function drawFish(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <path d="M -150 0 Q -60 -92 60 -70 Q 140 -52 158 0 Q 140 52 60 70 Q -60 92 -150 0 Z" ${K}/>
+    <path d="M -148 0 L -196 -62 Q -182 0 -196 62 Z" ${K}/>
+    <path d="M -30 -78 Q 10 -118 58 -76 Q 16 -62 -30 -78 Z" ${K}/>
+    <path d="M -6 30 Q 34 62 66 34 Q 30 12 -6 30 Z" ${K}/>
+    <path d="M 88 -58 Q 62 0 88 58" fill="none" stroke="#000" stroke-width="3"/>
+    <circle cx="116" cy="-16" r="10" ${K}/><circle cx="116" cy="-16" r="3.5" fill="#000"/>
+    <path d="M 132 18 Q 146 26 156 16" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    ${[-70, -30, 10].map((x) => `<path d="M ${x} -44 Q ${x + 22} 0 ${x} 44" fill="none" stroke="#000" stroke-width="2.4"/>`).join('')}
+    <circle cx="-120" cy="-96" r="13" ${K}/><circle cx="-88" cy="-122" r="9" ${K}/><circle cx="150" cy="-96" r="11" ${K}/>
+  </g>`;
+}
+
+function drawBigButterfly(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <path d="M -8 -30 C -70 -120 -168 -104 -160 -30 C -154 26 -70 30 -10 6 Z" ${K}/>
+    <path d="M 8 -30 C 70 -120 168 -104 160 -30 C 154 26 70 30 10 6 Z" ${K}/>
+    <path d="M -10 12 C -84 22 -120 96 -64 118 C -24 132 -6 76 -4 30 Z" ${K}/>
+    <path d="M 10 12 C 84 22 120 96 64 118 C 24 132 6 76 4 30 Z" ${K}/>
+    <circle cx="-88" cy="-42" r="26" ${K}/><circle cx="88" cy="-42" r="26" ${K}/>
+    <circle cx="-62" cy="66" r="17" ${K}/><circle cx="62" cy="66" r="17" ${K}/>
+    <ellipse cx="0" cy="22" rx="17" ry="72" ${K}/>
+    <circle cx="0" cy="-58" r="24" ${K}/>
+    <circle cx="-8" cy="-62" r="3.5" fill="#000"/><circle cx="8" cy="-62" r="3.5" fill="#000"/>
+    <path d="M -8 -48 Q 0 -40 8 -48" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    <path d="M -10 -78 Q -40 -116 -62 -112 M 10 -78 Q 40 -116 62 -112" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="-64" cy="-112" r="8" ${K}/><circle cx="64" cy="-112" r="8" ${K}/>
+  </g>`;
+}
+
+function drawElephant(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <ellipse cx="-18" cy="-6" rx="118" ry="86" ${K}/>
+    <circle cx="96" cy="-38" r="58" ${K}/>
+    <path d="M 66 -84 Q 6 -96 2 -34 Q 0 30 58 34 Q 86 12 80 -40 Q 76 -72 66 -84 Z" ${K}/>
+    <path d="M 146 -18 Q 178 26 158 84 Q 148 112 122 104 Q 108 98 118 78 Q 134 44 122 4 Z" ${K}/>
+    <path d="M 118 30 Q 142 52 140 76 Q 122 62 110 44 Z" ${K}/>
+    <circle cx="104" cy="-48" r="6" fill="#000"/>
+    <rect x="-104" y="56" width="42" height="72" rx="12" ${K}/>
+    <rect x="-34" y="62" width="42" height="66" rx="12" ${K}/>
+    <rect x="38" y="56" width="42" height="72" rx="12" ${K}/>
+    <path d="M -132 -40 Q -162 6 -146 58" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+    <path d="M -70 -88 Q -18 -112 34 -88 L 26 -52 Q -22 -70 -62 -52 Z" ${K}/>
+  </g>`;
+}
+
+function drawLion(cx: number, cy: number, s = 1): string {
+  const mane: string[] = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8;
+    const x1 = Math.cos(a) * 94, y1 = Math.sin(a) * 94;
+    const x2 = Math.cos(a + 0.2) * 152, y2 = Math.sin(a + 0.2) * 152;
+    const x3 = Math.cos(a + 0.39) * 94, y3 = Math.sin(a + 0.39) * 94;
+    mane.push(`<path d="M ${x1.toFixed(0)} ${y1.toFixed(0)} Q ${x2.toFixed(0)} ${y2.toFixed(0)} ${x3.toFixed(0)} ${y3.toFixed(0)}" fill="#fff" stroke="#000" stroke-width="3.2" stroke-linejoin="round"/>`);
+  }
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    ${mane.join('')}
+    <circle cx="0" cy="0" r="98" ${K}/>
+    <circle cx="-72" cy="-70" r="24" ${K}/><circle cx="72" cy="-70" r="24" ${K}/>
+    <circle cx="-34" cy="-18" r="7" fill="#000"/><circle cx="34" cy="-18" r="7" fill="#000"/>
+    <ellipse cx="0" cy="34" rx="42" ry="32" ${K}/>
+    <path d="M -16 16 L 16 16 L 0 34 Z" ${K}/>
+    <path d="M 0 34 L 0 46 M 0 46 Q -16 60 -30 48 M 0 46 Q 16 60 30 48" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    ${[-58, -50, 50, 58].map((x, i) => `<line x1="${x}" y1="${26 + (i % 2) * 14}" x2="${x + (x < 0 ? -34 : 34)}" y2="${20 + (i % 2) * 18}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`).join('')}
+  </g>`;
+}
+
+function drawHouse(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <rect x="76" y="-128" width="34" height="66" ${K}/>
+    <path d="M -168 -52 L 0 -156 L 168 -52 L 138 -52 L 138 118 L -138 118 L -138 -52 Z" ${K}/>
+    <path d="M -138 -52 L 0 -132 L 138 -52" fill="none" stroke="#000" stroke-width="2.6"/>
+    <path d="M -34 118 L -34 8 Q -34 -16 0 -16 Q 34 -16 34 8 L 34 118 Z" ${K}/>
+    <circle cx="20" cy="56" r="6" ${K}/>
+    <rect x="-112" y="-6" width="52" height="52" rx="6" ${K}/>
+    <line x1="-86" y1="-6" x2="-86" y2="46" stroke="#000" stroke-width="2.6"/>
+    <line x1="-112" y1="20" x2="-60" y2="20" stroke="#000" stroke-width="2.6"/>
+    <rect x="60" y="-6" width="52" height="52" rx="6" ${K}/>
+    <line x1="86" y1="-6" x2="86" y2="46" stroke="#000" stroke-width="2.6"/>
+    <line x1="60" y1="20" x2="112" y2="20" stroke="#000" stroke-width="2.6"/>
+    <circle cx="0" cy="-72" r="24" ${K}/>
+    <path d="M -180 118 L 180 118" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+    ${[-160, -128, 128, 160].map((x) => `<path d="M ${x} 118 Q ${x - 8} 92 ${x - 18} 88 M ${x} 118 Q ${x} 90 ${x + 4} 84 M ${x} 118 Q ${x + 10} 94 ${x + 20} 90" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`).join('')}
+  </g>`;
+}
+
+function drawTrain(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <rect x="-178" y="-58" width="150" height="92" rx="10" ${K}/>
+    <path d="M -178 -58 L -128 -58 L -112 -104 L -36 -104 L -28 -58 Z" ${K}/>
+    <rect x="-96" y="-94" width="40" height="34" rx="5" ${K}/>
+    <rect x="-160" y="-104" width="26" height="48" ${K}/>
+    <ellipse cx="-147" cy="-106" rx="22" ry="9" ${K}/>
+    <circle cx="-178" cy="-128" r="17" ${K}/><circle cx="-140" cy="-152" r="22" ${K}/>
+    <path d="M -28 -34 L 66 -34 L 92 34 L -28 34 Z" ${K}/>
+    <rect x="92" y="-58" width="86" height="92" rx="10" ${K}/>
+    <rect x="108" y="-42" width="54" height="44" rx="6" ${K}/>
+    <line x1="-178" y1="34" x2="178" y2="34" stroke="#000" stroke-width="3.2"/>
+    <circle cx="-122" cy="58" r="30" ${K}/><circle cx="-122" cy="58" r="13" ${K}/>
+    <circle cx="-38" cy="58" r="30" ${K}/><circle cx="-38" cy="58" r="13" ${K}/>
+    <circle cx="52" cy="66" r="22" ${K}/><circle cx="52" cy="66" r="9" ${K}/>
+    <circle cx="136" cy="66" r="22" ${K}/><circle cx="136" cy="66" r="9" ${K}/>
+    <line x1="-196" y1="92" x2="196" y2="92" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+    ${[-170, -110, -50, 10, 70, 130, 180].map((x) => `<line x1="${x}" y1="92" x2="${x - 10}" y2="108" stroke="#000" stroke-width="3" stroke-linecap="round"/>`).join('')}
+  </g>`;
+}
+
+function drawCat(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <path d="M 84 66 Q 168 60 164 -34 Q 162 -78 128 -88" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round"/>
+    <path d="M 84 66 Q 168 60 164 -34 Q 162 -78 128 -88" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="0" cy="52" rx="92" ry="78" ${K}/>
+    <circle cx="0" cy="-52" r="74" ${K}/>
+    <path d="M -62 -98 L -70 -152 L -18 -116 Z" ${K}/>
+    <path d="M 62 -98 L 70 -152 L 18 -116 Z" ${K}/>
+    <path d="M -56 -108 L -60 -134 L -34 -114 Z M 56 -108 L 60 -134 L 34 -114 Z" ${K}/>
+    <circle cx="-28" cy="-58" r="7" fill="#000"/><circle cx="28" cy="-58" r="7" fill="#000"/>
+    <path d="M -9 -34 L 9 -34 L 0 -22 Z" ${K}/>
+    <path d="M 0 -22 Q -14 -8 -28 -16 M 0 -22 Q 14 -8 28 -16" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    ${[-1, 1].map((d) => [0, 1, 2].map((i) => `<line x1="${d * 44}" y1="${-34 + i * 13}" x2="${d * 92}" y2="${-44 + i * 16}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`).join('')).join('')}
+    <ellipse cx="-48" cy="122" rx="34" ry="17" ${K}/><ellipse cx="48" cy="122" rx="34" ry="17" ${K}/>
+    <path d="M -30 6 Q 0 24 30 6 L 24 44 Q 0 56 -24 44 Z" ${K}/>
+  </g>`;
+}
+
+function drawDog(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <ellipse cx="-6" cy="58" rx="104" ry="72" ${K}/>
+    <circle cx="66" cy="-42" r="66" ${K}/>
+    <path d="M 18 -92 Q -26 -70 -12 6 Q 2 44 34 22 Q 44 -40 18 -92 Z" ${K}/>
+    <ellipse cx="104" cy="-14" rx="40" ry="30" ${K}/>
+    <ellipse cx="132" cy="-26" rx="15" ry="11" ${K}/>
+    <path d="M 96 10 Q 104 42 84 50 Q 66 38 76 12 Z" ${K}/>
+    <circle cx="72" cy="-58" r="7" fill="#000"/>
+    <circle cx="40" cy="-6" r="17" ${K}/>
+    <rect x="-88" y="96" width="38" height="44" rx="12" ${K}/>
+    <rect x="28" y="96" width="38" height="44" rx="12" ${K}/>
+    <path d="M -104 22 Q -162 -8 -150 -66" fill="none" stroke="#000" stroke-width="16" stroke-linecap="round"/>
+    <path d="M -104 22 Q -162 -8 -150 -66" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+    <path d="M 8 -2 Q 44 20 84 6 L 78 30 Q 40 42 12 22 Z" ${K}/>
+  </g>`;
+}
+
+function drawDinosaur(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <path d="M -150 44 Q -196 20 -188 -34 Q -128 -6 -92 -22 Q -60 -96 34 -100 Q 96 -102 128 -58 L 168 -66 Q 190 -68 188 -44 Q 186 -22 158 -20 L 118 -16 Q 116 34 74 56 L 78 118 L 38 118 L 28 66 Q -30 78 -66 58 L -58 118 L -100 118 L -104 52 Q -128 54 -150 44 Z" ${K}/>
+    ${[-70, -24, 22, 66].map((x, i) => `<path d="M ${x} ${-84 + Math.abs(i - 1.5) * 10} L ${x + 20} ${-122 + Math.abs(i - 1.5) * 8} L ${x + 42} ${-82 + Math.abs(i - 1.5) * 10} Z" ${K}/>`).join('')}
+    <circle cx="140" cy="-48" r="7" fill="#000"/>
+    <path d="M 150 -24 Q 168 -16 184 -26" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+    ${[150, 164].map((x) => `<path d="M ${x} -22 L ${x + 6} -8 L ${x + 12} -22 Z" ${K}/>`).join('')}
+    <ellipse cx="-16" cy="6" rx="62" ry="42" ${K}/>
+    <circle cx="-52" cy="-52" r="15" ${K}/><circle cx="6" cy="-62" r="12" ${K}/><circle cx="-84" cy="-16" r="11" ${K}/>
+    <path d="M 66 8 Q 96 22 92 48" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+  </g>`;
+}
+
+function drawBoat(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    <line x1="0" y1="-158" x2="0" y2="42" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 8 -150 L 8 -6 L 118 -6 Q 66 -84 8 -150 Z" ${K}/>
+    <path d="M -10 -132 L -10 -6 L -96 -6 Q -58 -74 -10 -132 Z" ${K}/>
+    <path d="M 0 -158 L 52 -144 L 0 -128 Z" ${K}/>
+    <path d="M -168 42 L 168 42 L 122 122 L -116 122 Z" ${K}/>
+    <line x1="-150" y1="76" x2="148" y2="76" stroke="#000" stroke-width="2.8"/>
+    ${[-84, -28, 28, 84].map((x) => `<circle cx="${x}" cy="98" r="13" ${K}/>`).join('')}
+    ${[-150, -50, 50, 150].map((x) => `<path d="M ${x - 42} 148 Q ${x - 21} 130 ${x} 148 Q ${x + 21} 166 ${x + 42} 148" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round"/>`).join('')}
+  </g>`;
+}
+
+function drawTreeSun(cx: number, cy: number, s = 1): string {
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    ${drawSun(118, -104, 40, 12)}
+    <path d="M -58 132 L -40 10 L -118 -44 M -34 132 L -24 -6 L 42 -58 M -46 60 L -104 22 M -30 44 L 34 6" fill="none" stroke="#000" stroke-width="13" stroke-linecap="round"/>
+    <path d="M -58 132 L -40 10 L -118 -44 M -34 132 L -24 -6 L 42 -58 M -46 60 L -104 22 M -30 44 L 34 6" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="-46" cy="-78" r="76" ${K}/>
+    <circle cx="-118" cy="-34" r="50" ${K}/>
+    <circle cx="30" cy="-40" r="54" ${K}/>
+    ${[[-78, -96], [-24, -122], [22, -66], [-112, -22], [-44, -44], [44, -14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" ${K}/>`).join('')}
+    <path d="M -180 132 L 180 132" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+    ${drawFlower(-132, 84, 22, 6, 48)}
+    ${drawFlower(96, 92, 20, 6, 40)}
+    ${drawFlower(152, 78, 17, 5, 54)}
+  </g>`;
+}
+
+const KID_DRAWERS: Partial<Record<ColoringThemeId, (cx: number, cy: number, s: number) => string>> = {
+  car: drawCar,
+  airplane: drawAirplane,
+  fish: drawFish,
+  butterfly: drawBigButterfly,
+  elephant: drawElephant,
+  lion: drawLion,
+  house: drawHouse,
+  train: drawTrain,
+  cat: drawCat,
+  dog: drawDog,
+  dinosaur: drawDinosaur,
+  boat: drawBoat,
+  'mango-single': (cx, cy, s) => drawMango(cx, cy, s * 2.6, -8),
+  'tree-sun': drawTreeSun,
+};
+
+function buildKidDesign(theme: ColoringThemeId, shape: ColoringShape): string {
+  const draw = KID_DRAWERS[theme];
+  if (!draw) return '';
+  if (shape === 'lshape') {
+    return [
+      drawSun(700, 96, 40, 14),
+      drawCloud(480, 110, 0.9),
+      drawStar(520, 250, 20),
+      drawStar(720, 430, 22),
+      drawStar(120, 650, 22),
+      drawBird(300, 625, 1.0),
+      draw(600, 330, 0.92),
+      draw(400, 880, 1.55),
+    ].join('');
+  }
+  if (shape === 'half') {
+    return [
+      drawSun(712, 72, 32, 12),
+      drawCloud(118, 74, 0.9),
+      drawStar(268, 78, 17),
+      drawStar(540, 70, 19),
+      drawBird(660, 150, 0.9),
+      draw(400, 268, 1.42),
+    ].join('');
+  }
+  return [
+    ...(theme === 'tree-sun' ? [] : [drawSun(330, 74, 32, 12)]),
+    drawCloud(102, 88, 0.85),
+    drawStar(212, 70, 17),
+    drawBird(92, 185, 0.85),
+    drawStar(338, 205, 16),
+    draw(210, 345, 1.02),
+  ].join('');
+}
+
+/* ── Thank-you note cards (print-friendly, black & white) ── */
+
+function thanksCard(kind: 'daraz' | 'store', cx: number, cy: number, w: number, h: number): string {
+  const x = cx - w / 2;
+  const y = cy - h / 2;
+  const u = w / 380; // design unit, card designed at 380 wide
+  const lines =
+    kind === 'daraz'
+      ? [
+          { t: 'Agar product pasand aaya to', size: 21, dy: 0 },
+          { t: 'Daraz par 5-star review', size: 23, dy: 34, bold: true },
+          { t: 'zaroor dein.', size: 21, dy: 34 },
+          { t: 'Aap ka review hamare liye', size: 20, dy: 52 },
+          { t: 'bohat qeemti hai.', size: 20, dy: 30 },
+        ]
+      : [
+          { t: 'Aap ke bharosay ka shukriya.', size: 21, dy: 0 },
+          { t: 'Umeed hai product aap ko', size: 20, dy: 52 },
+          { t: 'pasand aayega.', size: 20, dy: 30 },
+          { t: 'talhabilalstore.com', size: 23, dy: 58, bold: true },
+          { t: 'WhatsApp: 0336 0014919', size: 21, dy: 36, bold: true },
+        ];
+  let ly = cy - 34 * u;
+  const textEls = lines
+    .map((l) => {
+      ly += l.dy * u;
+      return `<text x="${cx}" y="${ly}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${l.size * u}" ${l.bold ? 'font-weight="bold"' : ''} fill="#000">${l.t}</text>`;
+    })
+    .join('');
+  const stars = [-2, -1, 0, 1, 2]
+    .map((i) => drawStar(cx + i * 44 * u, cy - 78 * u, 16 * u))
+    .join('');
+  return `<g>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${26 * u}" fill="#fff" stroke="#000" stroke-width="${3.4 * u}"/>
+    <rect x="${x + 14 * u}" y="${y + 14 * u}" width="${w - 28 * u}" height="${h - 28 * u}" rx="${18 * u}" fill="none" stroke="#000" stroke-width="${1.8 * u}" stroke-dasharray="${7 * u} ${6 * u}"/>
+    <text x="${cx}" y="${cy - 162 * u}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${31 * u}" font-weight="bold" fill="#000">Thank you</text>
+    <text x="${cx}" y="${cy - 124 * u}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${31 * u}" font-weight="bold" fill="#000">for your order!</text>
+    ${stars}
+    ${textEls}
+    <line x1="${cx - 90 * u}" y1="${cy + h / 2 - 78 * u}" x2="${cx + 90 * u}" y2="${cy + h / 2 - 78 * u}" stroke="#000" stroke-width="${2 * u}"/>
+    <text x="${cx}" y="${cy + h / 2 - 42 * u}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${24 * u}" font-weight="bold" fill="#000">Talha Bilal Store</text>
+  </g>`;
+}
+
+function buildThanks(kind: 'daraz' | 'store', shape: ColoringShape): string {
+  if (shape === 'lshape') {
+    // Card in the bottom area (below the top-left label) + small card top-right
+    return [
+      drawStar(505, 90, 20),
+      drawStar(720, 130, 17),
+      thanksCard(kind, 602, 300, 330, 452),
+      thanksCard(kind, 205, 845, 380, 520),
+      thanksCard(kind, 595, 845, 380, 520),
+    ].join('');
+  }
+  if (shape === 'half') {
+    return [thanksCard(kind, 205, 240, 340, 465), thanksCard(kind, 595, 240, 340, 465)].join('');
+  }
+  return thanksCard(kind, 210, 290, 380, 520);
+}
+
+/* ── User-uploaded painting/image ── */
+
+function buildCustomUpload(shape: ColoringShape, dataUrl: string): string {
+  const { width, height } = getShapeViewBox(shape);
+  if (shape === 'lshape') {
+    // Clip to the L area so the top-left shipping label stays uncovered
+    return `<defs><clipPath id="custom-lclip"><path d="M 400 0 L 800 0 L 800 1120 L 0 1120 L 0 560 L 400 560 Z"/></clipPath></defs>
+      <image href="${dataUrl}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#custom-lclip)"/>`;
+  }
+  return `<image href="${dataUrl}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
+
+export function getColoringSvgString(
+  theme: ColoringThemeId,
+  shape: ColoringShape,
+  customArtDataUrl?: string | null
+): string {
   if (theme === 'none') return '';
   const { width, height } = getShapeViewBox(shape);
 
@@ -726,6 +1087,18 @@ export function getColoringSvgString(theme: ColoringThemeId, shape: ColoringShap
     case 'mandala':
       content = buildMandala(shape);
       break;
+    case 'thanks-daraz':
+      content = buildThanks('daraz', shape);
+      break;
+    case 'thanks-store':
+      content = buildThanks('store', shape);
+      break;
+    case 'custom-upload':
+      content = customArtDataUrl ? buildCustomUpload(shape, customArtDataUrl) : '';
+      break;
+    default:
+      content = buildKidDesign(theme, shape);
+      break;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet">${content}</svg>`;
@@ -739,9 +1112,10 @@ export async function renderColoringSvgToPngBytes(
   theme: ColoringThemeId,
   shape: ColoringShape,
   pixelWidth: number,
-  pixelHeight: number
+  pixelHeight: number,
+  customArtDataUrl?: string | null
 ): Promise<Uint8Array> {
-  const svgStr = getColoringSvgString(theme, shape);
+  const svgStr = getColoringSvgString(theme, shape, customArtDataUrl);
   const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   try {
