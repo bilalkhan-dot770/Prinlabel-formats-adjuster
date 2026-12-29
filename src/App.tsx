@@ -12,10 +12,12 @@ import { SheetPreview } from './components/SheetPreview';
 import { TopBar, type ActiveTab } from './components/TopBar';
 import { ZoomModal } from './components/ZoomModal';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { COLORING_THEMES } from './lib/coloringArt';
 import { COPY } from './lib/i18n';
 import { analyzeSourceFile, renderCroppedLabelPreview } from './lib/labelDetector';
 import { buildOutputSheets, generateOutputPdfBytes } from './lib/pdfBuilder';
 import type {
+  ColoringThemeId,
   DetectedLabel,
   Language,
   NormalizedBox,
@@ -36,6 +38,7 @@ const DEFAULT_SETTINGS: PrintSettings = {
   cutLines: true,
   coloringTheme: 'basant',
   coloringFillMode: 'merge',
+  slotColoringThemes: [null, null, null],
   rotateRandomColoring: false,
   customArtDataUrl: null,
   customArtName: null,
@@ -71,12 +74,28 @@ export default function App() {
     zoomedSheetIndex !== null ? sheets[zoomedSheetIndex] ?? null : null;
 
   const coloringSheetCount = useMemo(
-    () => sheets.filter((s) => s.emptyCount > 0 && s.coloringTheme !== 'none').length,
+    () =>
+      sheets.filter((s) => s.emptyCount > 0 && s.slotThemes.some((t) => t !== 'none')).length,
     [sheets]
   );
 
   const handleUpdateSettings = useCallback((patch: Partial<PrintSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  // Tap an empty slot on the sheet preview to move it to the next painting.
+  const handleCycleSlotTheme = useCallback((emptyIndex: number, current: ColoringThemeId) => {
+    setSettings((prev) => {
+      const order: ColoringThemeId[] = [
+        ...COLORING_THEMES.map((t) => t.id),
+        ...(prev.customArtDataUrl ? (['custom-upload'] as ColoringThemeId[]) : []),
+      ];
+      const nextTheme = order[(order.indexOf(current) + 1) % order.length];
+      const slotColoringThemes = [...(prev.slotColoringThemes ?? [null, null, null])];
+      while (slotColoringThemes.length < 3) slotColoringThemes.push(null);
+      slotColoringThemes[emptyIndex] = nextTheme;
+      return { ...prev, coloringFillMode: 'per-slot', slotColoringThemes };
+    });
   }, []);
 
   const ingestFileBuffers = useCallback(
@@ -473,6 +492,9 @@ export default function App() {
                     customArtName: null,
                     coloringTheme:
                       settings.coloringTheme === 'custom-upload' ? 'basant' : settings.coloringTheme,
+                    slotColoringThemes: (settings.slotColoringThemes ?? [null, null, null]).map(
+                      (t) => (t === 'custom-upload' ? null : t)
+                    ),
                   })
                 }
                 onSelect={(id) => {
@@ -507,6 +529,8 @@ export default function App() {
                     totalSheets={sheets.length}
                     settings={settings}
                     copy={copy}
+                    lang={lang}
+                    onCycleSlotTheme={handleCycleSlotTheme}
                     totalLabelsCount={labels.length}
                     globalOffset={sheet.index * 4}
                     onZoom={(s) => setZoomedSheetIndex(s.index)}
@@ -528,6 +552,7 @@ export default function App() {
           totalSheets={sheets.length}
           settings={settings}
           copy={copy}
+          lang={lang}
           totalLabelsCount={labels.length}
           onClose={() => setZoomedSheetIndex(null)}
         />

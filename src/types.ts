@@ -10,7 +10,7 @@ export type ColoringThemeId =
   | 'basant'
   | 'truck'
   | 'garden'
-  | 'masjid'
+  | 'peacock'
   | 'rocket'
   | 'fruits'
   | 'mandala'
@@ -89,6 +89,11 @@ export interface PrintSettings {
   cutLines: boolean;
   coloringTheme: ColoringThemeId;
   coloringFillMode: ColoringFillMode;
+  /**
+   * Per-empty-slot painting choice (index 0..2 = Empty slot 1..3).
+   * null = follow the main drawing above (or the mix, when mix is on).
+   */
+  slotColoringThemes: (ColoringThemeId | null)[];
   rotateRandomColoring: boolean;
   /** User-uploaded painting/image (data URL, browser-only, never sent to a server) */
   customArtDataUrl: string | null;
@@ -107,6 +112,8 @@ export interface OutputSheet {
   emptyCount: number;
   /** Active coloring theme resolved for this sheet */
   coloringTheme: ColoringThemeId;
+  /** Resolved painting for each empty slot, in order (length === emptyCount) */
+  slotThemes: ColoringThemeId[];
   /** Shape used when fillMode === 'merge' */
   mergeShape: ColoringShape | null;
 }
