@@ -4,7 +4,7 @@ export const COLORING_THEMES: ColoringThemeMeta[] = [
   { id: 'basant', labelEn: 'Basant Kites', labelUr: 'Basant Patang' },
   { id: 'truck', labelEn: 'Truck Art', labelUr: 'Truck Art' },
   { id: 'garden', labelEn: 'Flower Garden', labelUr: 'Phool Bagicha' },
-  { id: 'masjid', labelEn: 'Masjid & Lanterns', labelUr: 'Masjid Fanoos' },
+  { id: 'peacock', labelEn: 'Peacock', labelUr: 'Mor' },
   { id: 'rocket', labelEn: 'Space Rocket', labelUr: 'Rocket & Sitaray' },
   { id: 'fruits', labelEn: 'Mango Basket', labelUr: 'Phal Tokri' },
   { id: 'mandala', labelEn: 'Mandala', labelUr: 'Mandala' },
@@ -436,72 +436,9 @@ function buildGarden(shape: ColoringShape): string {
   ].join('');
 }
 
-function drawLantern(cx: number, topY: number, chainH: number, s = 1): string {
-  const y = topY + chainH;
-  return `
-  <g>
-    <line x1="${cx}" y1="${topY}" x2="${cx}" y2="${y}" stroke="#000" stroke-width="2.4"/>
-    <g transform="translate(${cx} ${y}) scale(${s})">
-      <path d="M -12 0 L 12 0 L 18 14 L -18 14 Z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M -22 14 L 22 14 L 28 52 L 16 74 L -16 74 L -28 52 Z" fill="#fff" stroke="#000" stroke-width="2.8" stroke-linejoin="round"/>
-      <line x1="0" y1="14" x2="0" y2="74" stroke="#000" stroke-width="2"/>
-      <path d="M -10 14 Q -14 44 -8 74 M 10 14 Q 14 44 8 74" fill="none" stroke="#000" stroke-width="1.8"/>
-      <polygon points="0,30 8,44 0,58 -8,44" fill="#fff" stroke="#000" stroke-width="2"/>
-      <path d="M -10 74 L 10 74 L 6 88 L -6 88 Z" fill="#fff" stroke="#000" stroke-width="2.4"/>
-    </g>
-  </g>`;
-}
-
 function drawCrescent(cx: number, cy: number, r: number): string {
   return `
   <path d="M ${cx + r * 0.25} ${cy - r} A ${r} ${r} 0 1 0 ${cx + r * 0.85} ${cy + r * 0.55} A ${r * 0.78} ${r * 0.78} 0 1 1 ${cx + r * 0.25} ${cy - r} Z" fill="#fff" stroke="#000" stroke-width="3" stroke-linejoin="round"/>`;
-}
-
-function buildMasjid(shape: ColoringShape): string {
-  if (shape === 'lshape') {
-    return [
-      drawCrescent(640, 125, 52),
-      drawStar(500, 100, 22),
-      drawStar(735, 195, 18),
-      drawStar(560, 220, 14),
-      drawStar(460, 280, 18),
-      drawStar(650, 310, 20),
-      drawStar(105, 625, 22),
-      drawStar(280, 610, 18),
-      drawStar(195, 700, 14),
-      drawLantern(470, 0, 165, 1.05),
-      drawLantern(725, 0, 120, 0.9),
-      drawLantern(590, 0, 260, 0.95),
-      drawLantern(355, 565, 70, 0.88),
-      drawLantern(120, 565, 115, 0.82),
-      drawCloud(480, 465, 0.85),
-      drawCloud(700, 520, 0.75),
-      drawSkyline(0, 800, 1106, 1.32),
-    ].join('');
-  }
-  if (shape === 'half') {
-    return [
-      drawCrescent(660, 88, 36),
-      drawStar(110, 75, 18),
-      drawStar(260, 95, 14),
-      drawStar(530, 68, 16),
-      drawStar(735, 130, 14),
-      drawLantern(190, 0, 75, 0.82),
-      drawLantern(430, 0, 55, 0.9),
-      drawLantern(590, 0, 88, 0.78),
-      drawSkyline(0, 800, 470, 0.92),
-    ].join('');
-  }
-  return [
-    drawCrescent(290, 92, 38),
-    drawStar(95, 86, 18),
-    drawStar(195, 125, 14),
-    drawStar(345, 165, 16),
-    drawStar(75, 225, 14),
-    drawLantern(115, 0, 110, 0.88),
-    drawLantern(215, 0, 65, 0.82),
-    drawSkyline(0, 420, 568, 1.15),
-  ].join('');
 }
 
 function drawRocket(cx: number, cy: number, s = 1, rotDeg = -28): string {
@@ -930,6 +867,39 @@ function drawTreeSun(cx: number, cy: number, s = 1): string {
   </g>`;
 }
 
+
+function drawPeacock(cx: number, cy: number, s = 1): string {
+  const feathers = [-66, -44, -22, 0, 22, 44, 66]
+    .map((deg) => {
+      const a = (deg * Math.PI) / 180;
+      const tx = Math.sin(a) * 148;
+      const ty = 58 - Math.cos(a) * 178;
+      const mx = Math.sin(a) * 82;
+      const my = 58 - Math.cos(a) * 96;
+      return `<path d="M 0 66 Q ${mx.toFixed(0)} ${my.toFixed(0)} ${tx.toFixed(0)} ${ty.toFixed(0)}" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+      <g transform="translate(${tx.toFixed(0)} ${ty.toFixed(0)}) rotate(${deg})">
+        <ellipse rx="27" ry="40" ${K}/><ellipse rx="15" ry="25" ${K}/><circle r="8" ${K}/>
+      </g>`;
+    })
+    .join('');
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">
+    ${feathers}
+    <ellipse cx="0" cy="74" rx="54" ry="60" ${K}/>
+    <path d="M -34 52 Q 0 22 38 48 Q 30 96 -6 108 Q -34 92 -34 52 Z" ${K}/>
+    <path d="M 6 34 Q -4 -28 24 -58 L 50 -44 Q 34 -4 42 40 Q 22 54 6 34 Z" ${K}/>
+    <circle cx="38" cy="-66" r="27" ${K}/>
+    <path d="M 60 -72 L 92 -60 L 60 -48 Z" ${K}/>
+    <circle cx="44" cy="-72" r="5" fill="#000"/>
+    <path d="M 26 -90 L 12 -122 M 38 -92 L 38 -128 M 50 -88 L 64 -120" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="12" cy="-126" r="9" ${K}/><circle cx="38" cy="-132" r="9" ${K}/><circle cx="64" cy="-124" r="9" ${K}/>
+    <path d="M -18 128 L -18 152 M 22 128 L 22 152" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+    <path d="M -34 154 L -2 154 M 6 154 L 38 154" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M -170 156 L 170 156" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+    ${drawFlower(-128, 116, 18, 6, 36)}
+    ${drawFlower(128, 116, 18, 6, 36)}
+  </g>`;
+}
+
 const KID_DRAWERS: Partial<Record<ColoringThemeId, (cx: number, cy: number, s: number) => string>> = {
   car: drawCar,
   airplane: drawAirplane,
@@ -943,6 +913,7 @@ const KID_DRAWERS: Partial<Record<ColoringThemeId, (cx: number, cy: number, s: n
   dog: drawDog,
   dinosaur: drawDinosaur,
   boat: drawBoat,
+  peacock: drawPeacock,
   'mango-single': (cx, cy, s) => drawMango(cx, cy, s * 2.6, -8),
   'tree-sun': drawTreeSun,
 };
@@ -1073,9 +1044,6 @@ export function getColoringSvgString(
       break;
     case 'garden':
       content = buildGarden(shape);
-      break;
-    case 'masjid':
-      content = buildMasjid(shape);
       break;
     case 'rocket':
       content = buildRocket(shape);

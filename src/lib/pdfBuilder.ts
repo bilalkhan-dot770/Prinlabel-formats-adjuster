@@ -25,9 +25,29 @@ export function buildOutputSheets(labels: DetectedLabel[], settings: PrintSettin
       theme = ACTIVE_COLORING_IDS[(baseIdx + i) % ACTIVE_COLORING_IDS.length];
     }
 
+    // Resolve the painting for every empty slot: the user's own per-slot
+    // choice wins, then the mix rotation, then the main drawing.
+    const slotThemes: ColoringThemeId[] = [];
+    for (let slot = 0; slot < emptyCount; slot++) {
+      const chosen = settings.slotColoringThemes?.[slot] ?? null;
+      if (chosen) {
+        slotThemes.push(chosen);
+      } else if (
+        settings.coloringFillMode === 'per-slot' &&
+        settings.rotateRandomColoring &&
+        theme !== 'none'
+      ) {
+        const baseIdx = Math.max(0, ACTIVE_COLORING_IDS.indexOf(theme));
+        slotThemes.push(ACTIVE_COLORING_IDS[(baseIdx + slot) % ACTIVE_COLORING_IDS.length]);
+      } else {
+        slotThemes.push(theme);
+      }
+    }
+    const hasSlotArt = slotThemes.some((t) => t !== 'none');
+
     let mergeShape: ColoringShape | null = null;
-    if (emptyCount > 0 && theme !== 'none') {
-      if (settings.coloringFillMode === 'merge') {
+    if (emptyCount > 0 && (theme !== 'none' || hasSlotArt)) {
+      if (settings.coloringFillMode === 'merge' && theme !== 'none') {
         if (chunk.length === 1) mergeShape = 'lshape';
         else if (chunk.length === 2) mergeShape = 'half';
         else mergeShape = 'slot';
@@ -41,6 +61,7 @@ export function buildOutputSheets(labels: DetectedLabel[], settings: PrintSettin
       labels: chunk,
       emptyCount,
       coloringTheme: emptyCount > 0 ? theme : 'none',
+      slotThemes,
       mergeShape,
     });
   }
@@ -260,7 +281,8 @@ export async function generateOutputPdfBytes(
     }
 
     // 3. Fill remaining empty slots for merged half / single-slot / per-slot modes
-    if (sheet.emptyCount > 0 && sheet.coloringTheme !== 'none' && !isMergedLShape) {
+    const hasSlotArt = sheet.slotThemes.some((t) => t !== 'none');
+    if (sheet.emptyCount > 0 && (sheet.coloringTheme !== 'none' || hasSlotArt) && !isMergedLShape) {
       if (settings.coloringFillMode === 'merge' && sheet.emptyCount === 2) {
         // Wide bottom half coloring scene
         const img = await getColoringImage(sheet.coloringTheme, 'half');
@@ -277,16 +299,11 @@ export async function generateOutputPdfBytes(
           height: h,
         });
       } else {
-        // Individual empty quadrant slots
+        // Individual empty quadrant slots — each slot uses its own chosen painting
         for (let q = sheet.labels.length; q < 4; q++) {
           const quad = quadrants[q];
-          const themeId =
-            settings.rotateRandomColoring && settings.coloringFillMode === 'per-slot'
-              ? ACTIVE_COLORING_IDS[
-                  (Math.max(0, ACTIVE_COLORING_IDS.indexOf(sheet.coloringTheme)) + (q - sheet.labels.length)) %
-                    ACTIVE_COLORING_IDS.length
-                ]
-              : sheet.coloringTheme;
+          const themeId = sheet.slotThemes[q - sheet.labels.length] ?? sheet.coloringTheme;
+          if (themeId === 'none') continue;
           const img = await getColoringImage(themeId, 'slot');
           const imgPad = Math.max(8, pad * 0.75);
           const boxW = quad.w - imgPad * 2;

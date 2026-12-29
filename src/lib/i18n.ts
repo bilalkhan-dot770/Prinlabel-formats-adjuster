@@ -29,6 +29,13 @@ export interface CopyDict {
   fillMerge: string;
   fillPerSlot: string;
   rotateRandom: string;
+  slotPickerTitle: string;
+  slotPickerHint: string;
+  slotMergeHint: string;
+  emptySlot: string;
+  sameAsMain: string;
+  slotReset: string;
+  tapToChange: string;
   viewSheets: string;
   viewQueue: string;
   emptyHeadline: string;
@@ -97,7 +104,14 @@ export const COPY: Record<Language, CopyDict> = {
     fillMode: 'Drawing Layout',
     fillMerge: 'Full scene',
     fillPerSlot: 'Per empty slot',
-    rotateRandom: 'Mix themes on extra sheets',
+    rotateRandom: 'Mix themes across empty slots',
+    slotPickerTitle: 'Painting for each empty slot',
+    slotPickerHint: 'Choose a different painting for every available slot. Only the slots that are empty on your sheet are used.',
+    slotMergeHint: 'To choose a different painting for each available slot, select "Per empty slot" above.',
+    emptySlot: 'Empty slot',
+    sameAsMain: 'Same as main drawing',
+    slotReset: 'Reset all slots to main drawing',
+    tapToChange: 'Tap to change',
     viewSheets: 'Output Sheets',
     viewQueue: 'Label Queue',
     emptyHeadline: '4 shipping labels on every A4 sheet, ready to print',
@@ -165,7 +179,14 @@ export const COPY: Record<Language, CopyDict> = {
     fillMode: 'Drawing Style',
     fillMerge: 'Bari drawing',
     fillPerSlot: 'Har khali slot',
-    rotateRandom: 'Mukhtalif drawing themes',
+    rotateRandom: 'Har khali slot mein mukhtalif theme',
+    slotPickerTitle: 'Har khali slot ki alag painting',
+    slotPickerHint: 'Har available slot ke liye apni marzi ki alag painting select karein. Sirf wohi slots use honge jo sheet par khali hain.',
+    slotMergeHint: 'Har available slot ki alag painting select karne ke liye upar "Har khali slot" select karein.',
+    emptySlot: 'Khali slot',
+    sameAsMain: 'Main drawing jaisi',
+    slotReset: 'Sab slots main drawing par wapas',
+    tapToChange: 'Badalne ke liye tap karein',
     viewSheets: 'Ready Sheets',
     viewQueue: 'Label Order',
     emptyHeadline: 'Har A4 page par 4 Daraz shipping labels, bina setting ke',
