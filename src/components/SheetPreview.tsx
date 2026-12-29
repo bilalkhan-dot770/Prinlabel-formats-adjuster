@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Crop, Maximize2, RotateCw, Trash2 } from 'lucide-react';
-import { ACTIVE_COLORING_IDS, getColoringSvgString } from '../lib/coloringArt';
+import { COLORING_THEMES, getColoringSvgString } from '../lib/coloringArt';
 import type { CopyDict } from '../lib/i18n';
-import type { DetectedLabel, OutputSheet, PrintSettings } from '../types';
+import type { ColoringThemeId, DetectedLabel, Language, OutputSheet, PrintSettings } from '../types';
 import { PAPER_DIMENSIONS_PT } from '../types';
 
 interface SheetPreviewProps {
@@ -9,6 +9,8 @@ interface SheetPreviewProps {
   totalSheets: number;
   settings: PrintSettings;
   copy: CopyDict;
+  lang?: Language;
+  onCycleSlotTheme?: (emptyIndex: number, current: ColoringThemeId) => void;
   interactive?: boolean;
   onZoom?: (sheet: OutputSheet) => void;
   onRotateLabel?: (labelId: string) => void;
@@ -24,6 +26,8 @@ export function SheetPreview({
   totalSheets,
   settings,
   copy,
+  lang = 'en',
+  onCycleSlotTheme,
   interactive = true,
   onZoom,
   onRotateLabel,
@@ -74,7 +78,7 @@ export function SheetPreview({
             <span>
               {sheet.labels.length} {copy.labelsWord}
             </span>
-            {sheet.emptyCount > 0 && sheet.coloringTheme !== 'none' && (
+            {sheet.emptyCount > 0 && sheet.slotThemes.some((t) => t !== 'none') && (
               <>
                 <span aria-hidden="true">·</span>
                 <span className="text-neutral-500">{copy.coloringWord}</span>
@@ -115,28 +119,59 @@ export function SheetPreview({
           />
         )}
 
-        {/* Individual empty slot coloring art */}
+        {/* Individual empty slot coloring art — each slot has its own painting */}
         {!isMergedLShape &&
           !isMergedHalf &&
-          sheet.coloringTheme !== 'none' &&
           [0, 1, 2, 3].slice(sheet.labels.length).map((slotIdx) => {
             const pos = quadPositions[slotIdx];
-            const themeId =
-              settings.rotateRandomColoring && settings.coloringFillMode === 'per-slot'
-                ? ACTIVE_COLORING_IDS[
-                    (Math.max(0, ACTIVE_COLORING_IDS.indexOf(sheet.coloringTheme)) +
-                      (slotIdx - sheet.labels.length)) %
-                      ACTIVE_COLORING_IDS.length
-                  ]
-                : sheet.coloringTheme;
-            const slotSvg = getColoringSvgString(themeId, 'slot', settings.customArtDataUrl);
+            const emptyIndex = slotIdx - sheet.labels.length;
+            const themeId = sheet.slotThemes[emptyIndex] ?? sheet.coloringTheme;
+            const slotSvg =
+              themeId !== 'none'
+                ? getColoringSvgString(themeId, 'slot', settings.customArtDataUrl)
+                : '';
+            const themeMeta = COLORING_THEMES.find((t) => t.id === themeId);
+            const themeLabel =
+              themeId === 'custom-upload'
+                ? lang === 'en'
+                  ? 'My Painting'
+                  : 'Meri Painting'
+                : themeMeta
+                  ? lang === 'en'
+                    ? themeMeta.labelEn
+                    : themeMeta.labelUr
+                  : themeId;
+            const canChange =
+              interactive &&
+              settings.coloringFillMode === 'per-slot' &&
+              Boolean(onCycleSlotTheme);
             return (
               <div
                 key={`art-${slotIdx}`}
-                style={{ left: pos.left, top: pos.top, padding: padPct }}
-                className="absolute w-1/2 h-1/2 flex items-center justify-center pointer-events-none [&>svg]:w-full [&>svg]:h-full"
-                dangerouslySetInnerHTML={{ __html: slotSvg }}
-              />
+                style={{ left: pos.left, top: pos.top }}
+                className="absolute w-1/2 h-1/2"
+              >
+                {slotSvg && (
+                  <div
+                    style={{ padding: padPct }}
+                    className="absolute inset-0 flex items-center justify-center pointer-events-none [&>svg]:w-full [&>svg]:h-full"
+                    dangerouslySetInnerHTML={{ __html: slotSvg }}
+                  />
+                )}
+                {canChange && (
+                  <button
+                    type="button"
+                    onClick={() => onCycleSlotTheme?.(emptyIndex, themeId)}
+                    title={`${copy.emptySlot} ${emptyIndex + 1}: ${themeLabel} — ${copy.tapToChange}`}
+                    aria-label={`${copy.emptySlot} ${emptyIndex + 1}: ${themeLabel}. ${copy.tapToChange}`}
+                    className="no-print absolute inset-0 w-full h-full cursor-pointer group/slot"
+                  >
+                    <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 max-w-[92%] truncate px-2 py-1 rounded-full bg-neutral-900/75 group-hover/slot:bg-orange-600 text-white text-[10px] font-medium whitespace-nowrap transition-colors">
+                      {copy.emptySlot} {emptyIndex + 1}: {themeLabel} · {copy.tapToChange}
+                    </span>
+                  </button>
+                )}
+              </div>
             );
           })}
 

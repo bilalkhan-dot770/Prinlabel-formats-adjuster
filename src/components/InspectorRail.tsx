@@ -322,44 +322,122 @@ export function InspectorRail({
           )}
         </div>
 
-        {settings.coloringTheme !== 'none' && (
-          <div className="space-y-2.5 pt-2">
-            <div>
-              <span className="block text-xs font-medium text-neutral-600 mb-1.5">{copy.fillMode}</span>
-              <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg">
-                {(
-                  [
-                    ['merge', copy.fillMerge],
-                    ['per-slot', copy.fillPerSlot],
-                  ] as [ColoringFillMode, string][]
-                ).map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => onUpdateSettings({ coloringFillMode: val })}
-                    className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                      settings.coloringFillMode === val
-                        ? 'bg-white text-neutral-900 shadow-xs'
-                        : 'text-neutral-600 hover:text-neutral-900'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+        <div className="space-y-2.5 pt-2">
+          <div>
+            <span className="block text-xs font-medium text-neutral-600 mb-1.5">{copy.fillMode}</span>
+            <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg">
+              {(
+                [
+                  ['merge', copy.fillMerge],
+                  ['per-slot', copy.fillPerSlot],
+                ] as [ColoringFillMode, string][]
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => onUpdateSettings({ coloringFillMode: val })}
+                  className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                    settings.coloringFillMode === val
+                      ? 'bg-white text-neutral-900 shadow-xs'
+                      : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-
-            <label className="flex items-center justify-between gap-2 text-xs text-neutral-700 cursor-pointer select-none">
-              <span>{copy.rotateRandom}</span>
-              <input
-                type="checkbox"
-                checked={settings.rotateRandomColoring}
-                onChange={(e) => onUpdateSettings({ rotateRandomColoring: e.target.checked })}
-                className="w-4 h-4 accent-orange-600 rounded cursor-pointer shrink-0"
-              />
-            </label>
           </div>
-        )}
+
+          {settings.coloringFillMode === 'per-slot' ? (
+            <div className="space-y-2">
+              <div>
+                <span className="block text-xs font-semibold text-neutral-900">
+                  {copy.slotPickerTitle}
+                </span>
+                <p className="text-[11px] text-neutral-500 leading-snug mt-0.5">
+                  {copy.slotPickerHint}
+                </p>
+              </div>
+              {[0, 1, 2].map((slot) => {
+                const chosen = settings.slotColoringThemes?.[slot] ?? null;
+                const shownTheme = chosen ?? settings.coloringTheme;
+                const thumbSvg =
+                  shownTheme !== 'none'
+                    ? getColoringSvgString(shownTheme, 'slot', settings.customArtDataUrl)
+                    : '';
+                return (
+                  <div key={slot} className="flex items-center gap-2">
+                    <div className="w-9 h-11 shrink-0 rounded bg-white border border-neutral-200 flex items-center justify-center overflow-hidden">
+                      {shownTheme === 'custom-upload' && settings.customArtDataUrl ? (
+                        <img
+                          src={settings.customArtDataUrl}
+                          alt=""
+                          className="w-full h-full object-contain"
+                        />
+                      ) : thumbSvg ? (
+                        <div
+                          className="w-full h-full [&>svg]:w-full [&>svg]:h-full p-0.5"
+                          dangerouslySetInnerHTML={{ __html: thumbSvg }}
+                        />
+                      ) : (
+                        <span className="text-[9px] font-medium text-neutral-400">Blank</span>
+                      )}
+                    </div>
+                    <label className="flex-1 min-w-0">
+                      <span className="block text-[11px] font-medium text-neutral-600 mb-0.5">
+                        {copy.emptySlot} {slot + 1}
+                      </span>
+                      <select
+                        aria-label={`${copy.emptySlot} ${slot + 1}`}
+                        value={chosen ?? ''}
+                        onChange={(e) => {
+                          const next = [...(settings.slotColoringThemes ?? [null, null, null])];
+                          while (next.length < 3) next.push(null);
+                          next[slot] =
+                            e.target.value === '' ? null : (e.target.value as ColoringThemeId);
+                          onUpdateSettings({ slotColoringThemes: next });
+                        }}
+                        className="w-full text-xs text-neutral-800 bg-neutral-50 border border-neutral-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-orange-600 cursor-pointer"
+                      >
+                        <option value="">{copy.sameAsMain}</option>
+                        {COLORING_THEMES.map((theme) => (
+                          <option key={theme.id} value={theme.id}>
+                            {lang === 'en' ? theme.labelEn : theme.labelUr}
+                          </option>
+                        ))}
+                        {settings.customArtDataUrl && (
+                          <option value="custom-upload">
+                            {lang === 'en' ? 'My Painting / Image' : 'Meri Painting / Image'}
+                          </option>
+                        )}
+                      </select>
+                    </label>
+                  </div>
+                );
+              })}
+              {(settings.slotColoringThemes ?? []).some((t) => t !== null) && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ slotColoringThemes: [null, null, null] })}
+                  className="text-[11px] font-semibold text-orange-700 hover:text-orange-800 underline underline-offset-4 cursor-pointer"
+                >
+                  {copy.slotReset}
+                </button>
+              )}
+              <label className="flex items-center justify-between gap-2 text-xs text-neutral-700 cursor-pointer select-none pt-1">
+                <span>{copy.rotateRandom}</span>
+                <input
+                  type="checkbox"
+                  checked={settings.rotateRandomColoring}
+                  onChange={(e) => onUpdateSettings({ rotateRandomColoring: e.target.checked })}
+                  className="w-4 h-4 accent-orange-600 rounded cursor-pointer shrink-0"
+                />
+              </label>
+            </div>
+          ) : (
+            <p className="text-[11px] text-neutral-500 leading-snug">{copy.slotMergeHint}</p>
+          )}
+        </div>
       </div>
     </aside>
   );

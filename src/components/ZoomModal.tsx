@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import type { CopyDict } from '../lib/i18n';
-import type { OutputSheet, PrintSettings } from '../types';
+import type { Language, OutputSheet, PrintSettings } from '../types';
 import { SheetPreview } from './SheetPreview';
 
 interface ZoomModalProps {
@@ -8,6 +8,7 @@ interface ZoomModalProps {
   totalSheets: number;
   settings: PrintSettings;
   copy: CopyDict;
+  lang?: Language;
   totalLabelsCount: number;
   onClose: () => void;
 }
@@ -17,6 +18,7 @@ export function ZoomModal({
   totalSheets,
   settings,
   copy,
+  lang,
   totalLabelsCount,
   onClose,
 }: ZoomModalProps) {
@@ -52,6 +54,7 @@ export function ZoomModal({
           totalSheets={totalSheets}
           settings={settings}
           copy={copy}
+          lang={lang}
           interactive={false}
           totalLabelsCount={totalLabelsCount}
           globalOffset={sheet.index * 4}
